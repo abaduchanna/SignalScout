@@ -78,6 +78,78 @@ SETTINGS_PATH = os.path.join(os.path.expanduser("~"), ".signalscout",
                              "settings.json")
 
 
+# --- AUTO-TOOLTIP (hover) injection: every tk/ttk Button gets a hover tooltip ---
+def _install_auto_tooltips():
+    try:
+        import tkinter as _tk
+        from tkinter import ttk as _ttk
+    except Exception:
+        return
+
+    def _make_tip(w, text):
+        state = {'win': None}
+
+        def _show(_e=None):
+            if state['win'] is not None or not text:
+                return
+            try:
+                x = w.winfo_rootx() + 18
+                y = w.winfo_rooty() + w.winfo_height() + 6
+                win = _tk.Toplevel(w)
+                win.wm_overrideredirect(True)
+                try:
+                    win.attributes('-topmost', True)
+                except Exception:
+                    pass
+                win.wm_geometry('+%d+%d' % (x, y))
+                lbl = _tk.Label(win, text=text, bg='#fffbe6', fg='#20242e',
+                                relief='solid', borderwidth=1,
+                                font=('Segoe UI', 9))
+                lbl.pack(ipadx=6, ipady=3)
+                state['win'] = win
+            except Exception:
+                state['win'] = None
+
+        def _hide(_e=None):
+            if state['win'] is not None:
+                try:
+                    state['win'].destroy()
+                except Exception:
+                    pass
+                state['win'] = None
+
+        w.bind('<Enter>', _show, add='+')
+        w.bind('<Leave>', _hide, add='+')
+        w.bind('<Button-1>', _hide, add='+')
+
+    def _patch(cls):
+        if getattr(cls, '_auto_tip_patched', False):
+            return
+        _orig_init = cls.__init__
+
+        def _patched_init(self, *a, **kw):
+            _orig_init(self, *a, **kw)
+            try:
+                t = self.cget('text')
+                t = str(t).strip() if t else ''
+                if t:
+                    _make_tip(self, t)
+            except Exception:
+                pass
+
+        cls.__init__ = _patched_init
+        cls._auto_tip_patched = True
+
+    for _cls in (_tk.Button, _ttk.Button):
+        try:
+            _patch(_cls)
+        except Exception:
+            pass
+
+
+_install_auto_tooltips()
+# --- END AUTO-TOOLTIP injection ---
+
 def _probe_fonts(root):
     """Brand families Montserrat / DM Mono with graceful fallbacks."""
     global FONT, MONO, HEAD_FONT
