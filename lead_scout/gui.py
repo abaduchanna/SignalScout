@@ -1412,6 +1412,11 @@ class ScoutApp:
 def main():
     root = tk.Tk()
     app = ScoutApp(root)
+    try:
+        from lead_scout import tips_tk
+        tips_tk.install(root)
+    except Exception:
+        pass  # tooltips are cosmetic
     root.protocol("WM_DELETE_WINDOW", app.on_close)
     root.mainloop()
 
